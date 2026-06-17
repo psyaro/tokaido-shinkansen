@@ -1,0 +1,4 @@
+# PDF（パスワード保護解除した複製）と中間抽出ファイルは公開しない
+decrypted.pdf
+out.txt
+*.pdf

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>東海道・山陽新幹線 運賃・料金 計算</title>
+<style>
+  :root{
+    --jr:#0a3d91; --jr2:#1a73e8; --bg:#f4f6fb; --card:#fff;
+    --line:#dde3ee; --ink:#1d2433; --sub:#5b6577; --accent:#e8702a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6}
+  header{background:linear-gradient(135deg,var(--jr),var(--jr2));color:#fff;
+    padding:22px 16px;text-align:center}
+  header h1{margin:0;font-size:1.25rem;letter-spacing:.02em}
+  header p{margin:6px 0 0;font-size:.8rem;opacity:.9}
+  .wrap{max-width:680px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(20,40,90,.05)}
+  .selects{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
+  label{display:block;font-size:.78rem;color:var(--sub);margin-bottom:5px;font-weight:600}
+  select{width:100%;padding:11px 10px;font-size:1rem;border:1px solid var(--line);
+    border-radius:9px;background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+  select:focus{outline:none;border-color:var(--jr2);box-shadow:0 0 0 3px rgba(26,115,232,.15)}
+  #swap{border:1px solid var(--line);background:#fff;border-radius:9px;height:44px;width:44px;
+    font-size:1.1rem;cursor:pointer;color:var(--jr);transition:.15s}
+  #swap:hover{background:#eef3ff}
+  .navbtns{display:flex;gap:6px;margin-top:6px}
+  .nav{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 0;
+    font-size:.82rem;color:var(--jr);cursor:pointer;transition:.15s}
+  .nav:hover{background:#eef3ff}
+  .nav:disabled{color:#c2c8d4;cursor:default;background:#f7f8fb}
+  .route{text-align:center;font-size:1.05rem;font-weight:700;margin:4px 0 14px}
+  .route .arrow{color:var(--accent);margin:0 8px}
+  .km{text-align:center;color:var(--sub);font-size:.9rem;margin-top:-8px;margin-bottom:14px}
+  .km b{color:var(--jr);font-size:1.15rem}
+  .rows{display:grid;gap:10px}
+  .row{display:flex;justify-content:space-between;align-items:baseline;
+    padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fafbfe}
+  .row .name{font-size:.92rem}
+  .row .name small{display:block;color:var(--sub);font-size:.72rem;font-weight:400}
+  .row .name small.disc{color:#137333;margin-top:3px}
+  .row .name small.disc b{color:#0b7a2e}
+  .row .name small.add{color:#b5651d;margin-top:3px}
+  .row .name small.same{color:var(--sub);margin-top:3px}
+  .row .amt{text-align:right}
+  .row .yen{font-size:1.35rem;font-weight:800;color:var(--jr)}
+  .row .yen span{font-size:.8rem;font-weight:600;margin-left:2px}
+  .per100{font-size:.7rem;color:var(--sub);margin-top:2px}
+  .tokutei{background:#fff7f0;border:1px solid #f3d2bb;color:#b5651d;
+    border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:.85rem;line-height:1.5}
+  .tokutei b{color:var(--accent)}
+  .splitbtn{width:100%;margin-top:14px;padding:13px;border:none;border-radius:10px;
+    background:var(--jr);color:#fff;font-size:.92rem;font-weight:700;cursor:pointer;transition:.15s}
+  .splitbtn:hover{background:var(--jr2)}
+  .splitresult:not(:empty){margin-top:12px}
+  .sp-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+    font-size:.9rem;line-height:1.7;background:#fafbfe}
+  .sp-card .sp-win{color:#137333}
+  .sp-card .sp-win b{color:#0b7a2e}
+  .sp-card .sp-none{color:var(--ink)}
+  .sp-card .sp-note{color:var(--sub);font-size:.74rem;margin-top:8px;line-height:1.5}
+  .row.hi{background:#fff7f0;border-color:#f3d2bb}
+  .row.hi .yen{color:var(--accent)}
+  .total{display:flex;justify-content:space-between;align-items:baseline;
+    margin-top:12px;padding:14px;border-radius:10px;
+    background:linear-gradient(135deg,var(--jr),var(--jr2));color:#fff}
+  .total .yen{font-size:1.6rem;font-weight:800}
+  .muted{color:#9aa3b2}
+  .notes{font-size:.76rem;color:var(--sub)}
+  .notes h2{font-size:.85rem;color:var(--ink);margin:0 0 8px}
+  .notes ul{margin:0;padding-left:1.1em}
+  .notes li{margin-bottom:4px}
+  footer{text-align:center;font-size:.72rem;color:#9aa3b2;padding:10px 16px 30px}
+  @media(max-width:480px){.row .yen{font-size:1.2rem}}
+</style>
+</head>
+<body>
+<header>
+  <h1>東海道・山陽新幹線&nbsp;運賃・特急料金 計算</h1>
+  <p>東京〜博多 ／ キロ程・自由席特急料金などを計算</p>
+</header>
+<div class="wrap">
+  <div class="card">
+    <div class="selects">
+      <div>
+        <label for="from">出発駅</label>
+        <select id="from"></select>
+        <div class="navbtns">
+          <button type="button" class="nav" data-sel="from" data-dir="-1">‹ 前</button>
+          <button type="button" class="nav" data-sel="from" data-dir="1">次 ›</button>
+        </div>
+      </div>
+      <button id="swap" title="入れ替え">⇄</button>
+      <div>
+        <label for="to">到着駅</label>
+        <select id="to"></select>
+        <div class="navbtns">
+          <button type="button" class="nav" data-sel="to" data-dir="-1">‹ 前</button>
+          <button type="button" class="nav" data-sel="to" data-dir="1">次 ›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="result">
+    <div class="route"><span id="rfrom"></span><span class="arrow">→</span><span id="rto"></span></div>
+    <div class="km">キロ程（実キロ） <b id="kmval"></b> km<span id="eigyoval"></span></div>
+    <div class="rows" id="rows"></div>
+    <div class="total">
+      <div class="name">運賃＋自由席特急料金</div>
+      <div><span class="yen" id="total"></span></div>
+    </div>
+    <button type="button" id="splitbtn" class="splitbtn">🎫 特急券を分割すると安くなるか調べる</button>
+    <div id="splitresult" class="splitresult"></div>
+  </div>
+
+  <div class="card notes">
+    <h2>ご利用にあたって</h2>
+    <ul>
+      <li><b>指定席特急料金</b>は<b>通常期</b>の額です。閑散期は200円引き、繁忙期は200円増し、最繁忙期は400円増しになります。</li>
+      <li><b>自由席特急料金</b>は指定席特急料金（通常期）の<b>530円引き</b>で、通年同額です。</li>
+      <li>上記は<b>基準額</b>です。【のぞみ】【みずほ】利用時は別途加算料金が、東京・品川〜新横浜などの一部区間では特定特急料金（上記より割安）が設定される場合があります。</li>
+      <li><b>キロ程（実キロ）</b>は新幹線の実際の距離、<b>営業キロ</b>は運賃・料金計算に使う距離です（東海道・山陽新幹線では在来線換算のため実キロより長くなります）。</li>
+      <li>各料金の下の<b>「○○円/100km」</b>は、営業キロ100kmあたりに換算した単価です（料金 ÷ 営業キロ × 100）。短距離ほど割高、長距離ほど割安になる傾向が分かります。</li>
+      <li><b>🚩 特定特急料金が設定されている区間</b>では、その旨を表示します。これらの区間は実際の料金が上記の基準額より割安に設定されている場合があります（短距離区間の自由席や、山陽・名阪間などの競争区間）。</li>
+      <li><b>「特急券を分割すると安くなるか調べる」</b>ボタンで、途中駅で特急券を分けて買った場合の最安額を全パターン探索し、通しの料金と比較します。自由席は<b>特定特急料金区間を990円</b>とみなして計算するため、ハブ駅の両側がともに特定区間になる区間（例：豊橋〜岐阜羽島を名古屋で分割）などで安くなる場合があります。</li>
+      <li>こども（小児）は運賃・特急料金とも半額（10円未満切り捨て）です。</li>
+    </ul>
+    <p class="muted" style="margin-top:10px">指定席特急料金は東海旅客鉄道株式会社 旅客営業規則「別表第2号ツ 新幹線指定席特急料金」に基づきます。実際の発売額と異なる場合があります。ご利用前に各社の公式情報をご確認ください。</p>
+  </div>
+</div>
+<footer>東海道・山陽新幹線 運賃・料金計算ツール</footer>
+
+<script>
+const DATA = {"km":{"東京":0.0,"品川":6.78,"新横浜":25.54,"小田原":76.65,"熱海":95.43,"三島":111.3,"新富士":135.0,"静岡":167.44,"掛川":211.3,"浜松":238.92,"豊橋":274.17,"三河安城":312.82,"名古屋":342.02,"岐阜羽島":367.12,"米原":408.23,"京都":476.31,"新大阪":515.35,"新神戸":548.0,"西明石":570.21,"姫路":601.28,"相生":621.33,"岡山":676.34,"新倉敷":702.14,"福山":733.07,"新尾道":750.45,"三原":761.0,"東広島":791.94,"広島":821.22,"新岩国":865.38,"徳山":903.54,"新山口":944.55,"厚狭":968.66,"新下関":992.45,"小倉":1013.19,"博多":1069.1,"博多南":1077.62,"新鳥栖":1095.35,"久留米":1101.06,"筑後船小屋":1116.98,"新大牟田":1128.87,"新玉名":1145.39,"熊本":1167.28,"新八代":1199.07,"新水俣":1241.92,"出水":1257.92,"川内":1290.65,"鹿児島中央":1325.92},"eigyo":{"東京":0.0,"品川":6.8,"新横浜":28.8,"名古屋":366.0,"京都":513.6,"新大阪":552.6,"新神戸":589.5,"姫路":644.3,"岡山":732.9,"福山":791.2,"広島":894.2,"徳山":982.7,"新山口":1027.0,"小倉":1107.7,"博多":1174.9,"小田原":83.9,"熱海":104.6,"三島":120.7,"新富士":146.2,"静岡":180.2,"掛川":229.3,"浜松":257.1,"豊橋":293.6,"三河安城":336.3,"岐阜羽島":396.3,"米原":445.9,"西明石":612.3,"相生":665.0,"新倉敷":758.1,"新尾道":811.3,"三原":822.8,"東広島":862.4,"新岩国":935.6,"厚狭":1062.1,"新下関":1088.7,"品　川":210.0,"京　都":310.0,"姫　路":520.0,"岡　山":520.0,"福　山":520.0,"広　島":520.0,"徳　山":620.0,"小　倉":620.0},"stations":["東京","品川","新横浜","小田原","熱海","三島","新富士","静岡","掛川","浜松","豊橋","三河安城","名古屋","岐阜羽島","米原","京都","新大阪","新神戸","西明石","姫路","相生","岡山","新倉敷","福山","新尾道","三原","東広島","広島","新岩国","徳山","新山口","厚狭","新下関","小倉","博多"],"pairs":{"東京|品川":{"unchin":170,"shitei":2290,"jiyu":1760},"東京|新横浜":{"unchin":500,"shitei":2290,"jiyu":1760},"品川|新横浜":{"unchin":410,"shitei":2290,"jiyu":1760},"東京|小田原":{"unchin":1490,"shitei":2290,"jiyu":1760},"品川|小田原":{"unchin":1320,"shitei":2290,"jiyu":1760},"新横浜|小田原":{"unchin":970,"shitei":2290,"jiyu":1760},"東京|熱海":{"unchin":1940,"shitei":2290,"jiyu":1760},"品川|熱海":{"unchin":1940,"shitei":2290,"jiyu":1760},"新横浜|熱海":{"unchin":1320,"shitei":2290,"jiyu":1760},"小田原|熱海":{"unchin":410,"shitei":2290,"jiyu":1760},"東京|三島":{"unchin":2270,"shitei":2290,"jiyu":1760},"品川|三島":{"unchin":2210,"shitei":2290,"jiyu":1760},"新横浜|三島":{"unchin":1660,"shitei":2290,"jiyu":1760},"小田原|三島":{"unchin":670,"shitei":2290,"jiyu":1760},"熱海|三島":{"unchin":320,"shitei":2290,"jiyu":1760},"東京|新富士":{"unchin":2590,"shitei":3060,"jiyu":2530},"品川|新富士":{"unchin":2590,"shitei":3060,"jiyu":2530},"新横浜|新富士":{"unchin":1940,"shitei":3060,"jiyu":2530},"小田原|新富士":{"unchin":1140,"shitei":2290,"jiyu":1760},"熱海|新富士":{"unchin":760,"shitei":2290,"jiyu":1760},"三島|新富士":{"unchin":500,"shitei":2290,"jiyu":1760},"東京|静岡":{"unchin":3350,"shitei":3060,"jiyu":2530},"品川|静岡":{"unchin":3350,"shitei":3060,"jiyu":2530},"新横浜|静岡":{"unchin":2590,"shitei":3060,"jiyu":2530},"小田原|静岡":{"unchin":1660,"shitei":2290,"jiyu":1760},"熱海|静岡":{"unchin":1320,"shitei":2290,"jiyu":1760},"三島|静岡":{"unchin":970,"shitei":2290,"jiyu":1760},"新富士|静岡":{"unchin":580,"shitei":2290,"jiyu":1760},"東京|掛川":{"unchin":4000,"shitei":3930,"jiyu":3400},"品川|掛川":{"unchin":4000,"shitei":3930,"jiyu":3400},"新横浜|掛川":{"unchin":3670,"shitei":3930,"jiyu":3400},"小田原|掛川":{"unchin":2590,"shitei":3060,"jiyu":2530},"熱海|掛川":{"unchin":2270,"shitei":3060,"jiyu":2530},"三島|掛川":{"unchin":1940,"shitei":3060,"jiyu":2530},"新富士|掛川":{"unchin":1490,"shitei":2290,"jiyu":1760},"静岡|掛川":{"unchin":840,"shitei":2290,"jiyu":1760},"東京|浜松":{"unchin":4430,"shitei":3930,"jiyu":3400},"品川|浜松":{"unchin":4430,"shitei":3930,"jiyu":3400},"新横浜|浜松":{"unchin":4000,"shitei":3930,"jiyu":3400},"小田原|浜松":{"unchin":3020,"shitei":3060,"jiyu":2530},"熱海|浜松":{"unchin":2590,"shitei":3060,"jiyu":2530},"三島|浜松":{"unchin":2270,"shitei":3060,"jiyu":2530},"新富士|浜松":{"unchin":1940,"shitei":3060,"jiyu":2530},"静岡|浜松":{"unchin":1320,"shitei":2290,"jiyu":1760},"掛川|浜松":{"unchin":500,"shitei":2290,"jiyu":1760},"東京|豊橋":{"unchin":5080,"shitei":3930,"jiyu":3400},"品川|豊橋":{"unchin":5080,"shitei":3930,"jiyu":3400},"新横浜|豊橋":{"unchin":4750,"shitei":3930,"jiyu":3400},"小田原|豊橋":{"unchin":3670,"shitei":3930,"jiyu":3400},"熱海|豊橋":{"unchin":3350,"shitei":3060,"jiyu":2530},"三島|豊橋":{"unchin":3020,"shitei":3060,"jiyu":2530},"新富士|豊橋":{"unchin":2590,"shitei":3060,"jiyu":2530},"静岡|豊橋":{"unchin":1940,"shitei":3060,"jiyu":2530},"掛川|豊橋":{"unchin":1140,"shitei":2290,"jiyu":1760},"浜松|豊橋":{"unchin":670,"shitei":2290,"jiyu":1760},"東京|三河安城":{"unchin":5620,"shitei":4710,"jiyu":4180},"品川|三河安城":{"unchin":5620,"shitei":4710,"jiyu":4180},"新横浜|三河安城":{"unchin":5400,"shitei":4710,"jiyu":4180},"小田原|三河安城":{"unchin":4430,"shitei":3930,"jiyu":3400},"熱海|三河安城":{"unchin":4000,"shitei":3930,"jiyu":3400},"三島|三河安城":{"unchin":3670,"shitei":3930,"jiyu":3400},"新富士|三河安城":{"unchin":3350,"shitei":3060,"jiyu":2530},"静岡|三河安城":{"unchin":2590,"shitei":3060,"jiyu":2530},"掛川|三河安城":{"unchin":1940,"shitei":3060,"jiyu":2530},"浜松|三河安城":{"unchin":1320,"shitei":2290,"jiyu":1760},"豊橋|三河安城":{"unchin":760,"shitei":2290,"jiyu":1760},"東京|名古屋":{"unchin":6260,"shitei":4710,"jiyu":4180},"品川|名古屋":{"unchin":6260,"shitei":4710,"jiyu":4180},"新横浜|名古屋":{"unchin":5620,"shitei":4710,"jiyu":4180},"小田原|名古屋":{"unchin":5080,"shitei":3930,"jiyu":3400},"熱海|名古屋":{"unchin":4750,"shitei":3930,"jiyu":3400},"三島|名古屋":{"unchin":4430,"shitei":3930,"jiyu":3400},"新富士|名古屋":{"unchin":3670,"shitei":3930,"jiyu":3400},"静岡|名古屋":{"unchin":3350,"shitei":3060,"jiyu":2530},"掛川|名古屋":{"unchin":2270,"shitei":3060,"jiyu":2530},"浜松|名古屋":{"unchin":1940,"shitei":3060,"jiyu":2530},"豊橋|名古屋":{"unchin":1320,"shitei":2290,"jiyu":1760},"三河安城|名古屋":{"unchin":470,"shitei":2290,"jiyu":1760},"東京|岐阜羽島":{"unchin":6480,"shitei":4710,"jiyu":4180},"品川|岐阜羽島":{"unchin":6480,"shitei":4710,"jiyu":4180},"新横浜|岐阜羽島":{"unchin":6260,"shitei":4710,"jiyu":4180},"小田原|岐阜羽島":{"unchin":5400,"shitei":4710,"jiyu":4180},"熱海|岐阜羽島":{"unchin":5080,"shitei":3930,"jiyu":3400},"三島|岐阜羽島":{"unchin":4750,"shitei":3930,"jiyu":3400},"新富士|岐阜羽島":{"unchin":4430,"shitei":3930,"jiyu":3400},"静岡|岐阜羽島":{"unchin":3670,"shitei":3930,"jiyu":3400},"掛川|岐阜羽島":{"unchin":3020,"shitei":3060,"jiyu":2530},"浜松|岐阜羽島":{"unchin":2270,"shitei":3060,"jiyu":2530},"豊橋|岐阜羽島":{"unchin":1940,"shitei":3060,"jiyu":2530},"三河安城|岐阜羽島":{"unchin":970,"shitei":2290,"jiyu":1760},"名古屋|岐阜羽島":{"unchin":580,"shitei":2290,"jiyu":1760},"東京|米原":{"unchin":7340,"shitei":5150,"jiyu":4620},"品川|米原":{"unchin":7340,"shitei":5150,"jiyu":4620},"新横浜|米原":{"unchin":6800,"shitei":5150,"jiyu":4620},"小田原|米原":{"unchin":6260,"shitei":4710,"jiyu":4180},"熱海|米原":{"unchin":5940,"shitei":4710,"jiyu":4180},"三島|米原":{"unchin":5620,"shitei":4710,"jiyu":4180},"新富士|米原":{"unchin":5080,"shitei":3930,"jiyu":3400},"静岡|米原":{"unchin":4750,"shitei":3930,"jiyu":3400},"掛川|米原":{"unchin":3670,"shitei":3930,"jiyu":3400},"浜松|米原":{"unchin":3350,"shitei":3060,"jiyu":2530},"豊橋|米原":{"unchin":2590,"shitei":3060,"jiyu":2530},"三河安城|米原":{"unchin":1940,"shitei":3060,"jiyu":2530},"名古屋|米原":{"unchin":1320,"shitei":2290,"jiyu":1760},"岐阜羽島|米原":{"unchin":840,"shitei":2290,"jiyu":1760},"東京|京都":{"unchin":8210,"shitei":5490,"jiyu":4960},"品川|京都":{"unchin":8210,"shitei":5490,"jiyu":4960},"新横浜|京都":{"unchin":7880,"shitei":5150,"jiyu":4620},"小田原|京都":{"unchin":7020,"shitei":5150,"jiyu":4620},"熱海|京都":{"unchin":6800,"shitei":5150,"jiyu":4620},"三島|京都":{"unchin":6480,"shitei":4710,"jiyu":4180},"新富士|京都":{"unchin":6260,"shitei":4710,"jiyu":4180},"静岡|京都":{"unchin":5620,"shitei":4710,"jiyu":4180},"掛川|京都":{"unchin":5080,"shitei":3930,"jiyu":3400},"浜松|京都":{"unchin":4430,"shitei":3930,"jiyu":3400},"豊橋|京都":{"unchin":3670,"shitei":3930,"jiyu":3400},"三河安城|京都":{"unchin":3020,"shitei":3060,"jiyu":2530},"名古屋|京都":{"unchin":2590,"shitei":3060,"jiyu":2530},"岐阜羽島|京都":{"unchin":1940,"shitei":3060,"jiyu":2530},"米原|京都":{"unchin":1140,"shitei":2290,"jiyu":1760},"東京|新大阪":{"unchin":8750,"shitei":5490,"jiyu":4960},"品川|新大阪":{"unchin":8750,"shitei":5490,"jiyu":4960},"新横浜|新大阪":{"unchin":8420,"shitei":5490,"jiyu":4960},"小田原|新大阪":{"unchin":7560,"shitei":5150,"jiyu":4620},"熱海|新大阪":{"unchin":7340,"shitei":5150,"jiyu":4620},"三島|新大阪":{"unchin":7020,"shitei":5150,"jiyu":4620},"新富士|新大阪":{"unchin":6800,"shitei":5150,"jiyu":4620},"静岡|新大阪":{"unchin":6260,"shitei":4710,"jiyu":4180},"掛川|新大阪":{"unchin":5620,"shitei":4700,"jiyu":4170},"浜松|新大阪":{"unchin":5060,"shitei":3930,"jiyu":3400},"豊橋|新大阪":{"unchin":4750,"shitei":3930,"jiyu":3400},"三河安城|新大阪":{"unchin":4000,"shitei":3930,"jiyu":3400},"名古屋|新大阪":{"unchin":3350,"shitei":3060,"jiyu":2530},"岐阜羽島|新大阪":{"unchin":2590,"shitei":3060,"jiyu":2530},"米原|新大阪":{"unchin":1940,"shitei":3060,"jiyu":2530},"京都|新大阪":{"unchin":560,"shitei":2290,"jiyu":1760},"東京|新神戸":{"unchin":9290,"shitei":5490,"jiyu":4960},"品川|新神戸":{"unchin":9290,"shitei":5490,"jiyu":4960},"新横浜|新神戸":{"unchin":8960,"shitei":5490,"jiyu":4960},"小田原|新神戸":{"unchin":8210,"shitei":5490,"jiyu":4960},"熱海|新神戸":{"unchin":7880,"shitei":5150,"jiyu":4620},"三島|新神戸":{"unchin":7560,"shitei":5150,"jiyu":4620},"新富士|新神戸":{"unchin":7340,"shitei":5150,"jiyu":4620},"静岡|新神戸":{"unchin":6800,"shitei":5150,"jiyu":4620},"掛川|新神戸":{"unchin":6260,"shitei":4700,"jiyu":4170},"浜松|新神戸":{"unchin":5620,"shitei":4700,"jiyu":4170},"豊橋|新神戸":{"unchin":5080,"shitei":3930,"jiyu":3400},"三河安城|新神戸":{"unchin":4430,"shitei":3930,"jiyu":3400},"名古屋|新神戸":{"unchin":4000,"shitei":3930,"jiyu":3400},"岐阜羽島|新神戸":{"unchin":3350,"shitei":3060,"jiyu":2530},"米原|新神戸":{"unchin":2590,"shitei":3060,"jiyu":2530},"京都|新神戸":{"unchin":1080,"shitei":2290,"jiyu":1760},"新大阪|新神戸":{"unchin":640,"shitei":2290,"jiyu":1760},"東京|西明石":{"unchin":9610,"shitei":5920,"jiyu":5390},"品川|西明石":{"unchin":9610,"shitei":5920,"jiyu":5390},"新横浜|西明石":{"unchin":9290,"shitei":5490,"jiyu":4960},"小田原|西明石":{"unchin":8420,"shitei":5490,"jiyu":4960},"熱海|西明石":{"unchin":8210,"shitei":5490,"jiyu":4960},"三島|西明石":{"unchin":7880,"shitei":5150,"jiyu":4620},"新富士|西明石":{"unchin":7560,"shitei":5150,"jiyu":4620},"静岡|西明石":{"unchin":7020,"shitei":5150,"jiyu":4620},"掛川|西明石":{"unchin":6480,"shitei":4700,"jiyu":4170},"浜松|西明石":{"unchin":5940,"shitei":4700,"jiyu":4170},"豊橋|西明石":{"unchin":5400,"shitei":4700,"jiyu":4170},"三河安城|西明石":{"unchin":4750,"shitei":3930,"jiyu":3400},"名古屋|西明石":{"unchin":4430,"shitei":3930,"jiyu":3400},"岐阜羽島|西明石":{"unchin":3670,"shitei":3930,"jiyu":3400},"米原|西明石":{"unchin":3020,"shitei":3060,"jiyu":2530},"京都|西明石":{"unchin":1580,"shitei":2290,"jiyu":1760},"新大阪|西明石":{"unchin":920,"shitei":2290,"jiyu":1760},"新神戸|西明石":{"unchin":390,"shitei":2290,"jiyu":1760},"東京|姫路":{"unchin":9830,"shitei":5920,"jiyu":5390},"品川|姫路":{"unchin":9830,"shitei":5920,"jiyu":5390},"新横浜|姫路":{"unchin":9610,"shitei":5920,"jiyu":5390},"小田原|姫路":{"unchin":8960,"shitei":5490,"jiyu":4960},"熱海|姫路":{"unchin":8420,"shitei":5490,"jiyu":4960},"三島|姫路":{"unchin":8420,"shitei":5490,"jiyu":4960},"新富士|姫路":{"unchin":7880,"shitei":5150,"jiyu":4620},"静岡|姫路":{"unchin":7560,"shitei":5150,"jiyu":4620},"掛川|姫路":{"unchin":6800,"shitei":5150,"jiyu":4620},"浜松|姫路":{"unchin":6480,"shitei":4700,"jiyu":4170},"豊橋|姫路":{"unchin":5940,"shitei":4700,"jiyu":4170},"三河安城|姫路":{"unchin":5400,"shitei":4700,"jiyu":4170},"名古屋|姫路":{"unchin":4750,"shitei":3930,"jiyu":3400},"岐阜羽島|姫路":{"unchin":4430,"shitei":3930,"jiyu":3400},"米原|姫路":{"unchin":3350,"shitei":3060,"jiyu":2530},"京都|姫路":{"unchin":2270,"shitei":3060,"jiyu":2530},"新大阪|姫路":{"unchin":1490,"shitei":2290,"jiyu":1760},"新神戸|姫路":{"unchin":970,"shitei":2290,"jiyu":1760},"西明石|姫路":{"unchin":580,"shitei":2290,"jiyu":1760},"東京|相生":{"unchin":9830,"shitei":5920,"jiyu":5390},"品川|相生":{"unchin":9830,"shitei":5920,"jiyu":5390},"新横浜|相生":{"unchin":9610,"shitei":5920,"jiyu":5390},"小田原|相生":{"unchin":9290,"shitei":5490,"jiyu":4960},"熱海|相生":{"unchin":8960,"shitei":5490,"jiyu":4960},"三島|相生":{"unchin":8750,"shitei":5490,"jiyu":4960},"新富士|相生":{"unchin":8210,"shitei":5490,"jiyu":4960},"静岡|相生":{"unchin":7880,"shitei":5150,"jiyu":4620},"掛川|相生":{"unchin":7020,"shitei":5150,"jiyu":4620},"浜松|相生":{"unchin":6800,"shitei":5150,"jiyu":4620},"豊橋|相生":{"unchin":6260,"shitei":4700,"jiyu":4170},"三河安城|相生":{"unchin":5620,"shitei":4700,"jiyu":4170},"名古屋|相生":{"unchin":5080,"shitei":3930,"jiyu":3400},"岐阜羽島|相生":{"unchin":4750,"shitei":3930,"jiyu":3400},"米原|相生":{"unchin":3670,"shitei":3930,"jiyu":3400},"京都|相生":{"unchin":2590,"shitei":3060,"jiyu":2530},"新大阪|相生":{"unchin":1940,"shitei":3060,"jiyu":2530},"新神戸|相生":{"unchin":1320,"shitei":2290,"jiyu":1760},"西明石|相生":{"unchin":970,"shitei":2290,"jiyu":1760},"姫路|相生":{"unchin":410,"shitei":2290,"jiyu":1760},"東京|岡山":{"unchin":10480,"shitei":6460,"jiyu":5930},"品川|岡山":{"unchin":10480,"shitei":6460,"jiyu":5930},"新横浜|岡山":{"unchin":10150,"shitei":6460,"jiyu":5930},"小田原|岡山":{"unchin":9830,"shitei":5920,"jiyu":5390},"熱海|岡山":{"unchin":9610,"shitei":5920,"jiyu":5390},"三島|岡山":{"unchin":9610,"shitei":5920,"jiyu":5390},"新富士|岡山":{"unchin":9290,"shitei":5490,"jiyu":4960},"静岡|岡山":{"unchin":8750,"shitei":5490,"jiyu":4960},"掛川|岡山":{"unchin":8210,"shitei":5490,"jiyu":4960},"浜松|岡山":{"unchin":7560,"shitei":5150,"jiyu":4620},"豊橋|岡山":{"unchin":7020,"shitei":5150,"jiyu":4620},"三河安城|岡山":{"unchin":6480,"shitei":4700,"jiyu":4170},"名古屋|岡山":{"unchin":6260,"shitei":4700,"jiyu":4170},"岐阜羽島|岡山":{"unchin":5620,"shitei":4700,"jiyu":4170},"米原|岡山":{"unchin":5080,"shitei":3930,"jiyu":3400},"京都|岡山":{"unchin":3670,"shitei":3930,"jiyu":3400},"新大阪|岡山":{"unchin":3020,"shitei":3060,"jiyu":2530},"新神戸|岡山":{"unchin":2590,"shitei":3060,"jiyu":2530},"西明石|岡山":{"unchin":2270,"shitei":3060,"jiyu":2530},"姫路|岡山":{"unchin":1490,"shitei":2290,"jiyu":1760},"相生|岡山":{"unchin":1140,"shitei":2290,"jiyu":1760},"東京|新倉敷":{"unchin":10480,"shitei":6460,"jiyu":5930},"品川|新倉敷":{"unchin":10480,"shitei":6460,"jiyu":5930},"新横浜|新倉敷":{"unchin":10480,"shitei":6460,"jiyu":5930},"小田原|新倉敷":{"unchin":9830,"shitei":5920,"jiyu":5390},"熱海|新倉敷":{"unchin":9830,"shitei":5920,"jiyu":5390},"三島|新倉敷":{"unchin":9610,"shitei":5920,"jiyu":5390},"新富士|新倉敷":{"unchin":9610,"shitei":5920,"jiyu":5390},"静岡|新倉敷":{"unchin":8960,"shitei":5490,"jiyu":4960},"掛川|新倉敷":{"unchin":8420,"shitei":5490,"jiyu":4960},"浜松|新倉敷":{"unchin":8210,"shitei":5490,"jiyu":4960},"豊橋|新倉敷":{"unchin":7560,"shitei":5150,"jiyu":4620},"三河安城|新倉敷":{"unchin":7020,"shitei":5150,"jiyu":4620},"名古屋|新倉敷":{"unchin":6480,"shitei":4700,"jiyu":4170},"岐阜羽島|新倉敷":{"unchin":6260,"shitei":4700,"jiyu":4170},"米原|新倉敷":{"unchin":5400,"shitei":4700,"jiyu":4170},"京都|新倉敷":{"unchin":4430,"shitei":3930,"jiyu":3400},"新大阪|新倉敷":{"unchin":3670,"shitei":3930,"jiyu":3400},"新神戸|新倉敷":{"unchin":3020,"shitei":3060,"jiyu":2530},"西明石|新倉敷":{"unchin":2590,"shitei":3060,"jiyu":2530},"姫路|新倉敷":{"unchin":1940,"shitei":3060,"jiyu":2530},"相生|新倉敷":{"unchin":1660,"shitei":2290,"jiyu":1760},"岡山|新倉敷":{"unchin":500,"shitei":2290,"jiyu":1760},"東京|福山":{"unchin":10800,"shitei":6460,"jiyu":5930},"品川|福山":{"unchin":10800,"shitei":6460,"jiyu":5930},"新横浜|福山":{"unchin":10800,"shitei":6460,"jiyu":5930},"小田原|福山":{"unchin":10150,"shitei":6460,"jiyu":5930},"熱海|福山":{"unchin":10150,"shitei":5920,"jiyu":5390},"三島|福山":{"unchin":9830,"shitei":5920,"jiyu":5390},"新富士|福山":{"unchin":9830,"shitei":5920,"jiyu":5390},"静岡|福山":{"unchin":9610,"shitei":5920,"jiyu":5390},"掛川|福山":{"unchin":8960,"shitei":5490,"jiyu":4960},"浜松|福山":{"unchin":8420,"shitei":5490,"jiyu":4960},"豊橋|福山":{"unchin":7880,"shitei":5150,"jiyu":4620},"三河安城|福山":{"unchin":7340,"shitei":5150,"jiyu":4620},"名古屋|福山":{"unchin":7020,"shitei":5150,"jiyu":4620},"岐阜羽島|福山":{"unchin":6480,"shitei":4700,"jiyu":4170},"米原|福山":{"unchin":5940,"shitei":4700,"jiyu":4170},"京都|福山":{"unchin":4750,"shitei":3930,"jiyu":3400},"新大阪|福山":{"unchin":4000,"shitei":3930,"jiyu":3400},"新神戸|福山":{"unchin":3670,"shitei":3930,"jiyu":3400},"西明石|福山":{"unchin":3020,"shitei":3060,"jiyu":2530},"姫路|福山":{"unchin":2590,"shitei":3060,"jiyu":2530},"相生|福山":{"unchin":2270,"shitei":3060,"jiyu":2530},"岡山|福山":{"unchin":970,"shitei":2290,"jiyu":1760},"新倉敷|福山":{"unchin":580,"shitei":2290,"jiyu":1760},"東京|新尾道":{"unchin":11120,"shitei":7030,"jiyu":6500},"品川|新尾道":{"unchin":11120,"shitei":7030,"jiyu":6500},"新横浜|新尾道":{"unchin":10800,"shitei":6460,"jiyu":5930},"小田原|新尾道":{"unchin":10480,"shitei":6460,"jiyu":5930},"熱海|新尾道":{"unchin":10150,"shitei":6460,"jiyu":5930},"三島|新尾道":{"unchin":10150,"shitei":5920,"jiyu":5390},"新富士|新尾道":{"unchin":9830,"shitei":5920,"jiyu":5390},"静岡|新尾道":{"unchin":9610,"shitei":5920,"jiyu":5390},"掛川|新尾道":{"unchin":9290,"shitei":5490,"jiyu":4960},"浜松|新尾道":{"unchin":8750,"shitei":5490,"jiyu":4960},"豊橋|新尾道":{"unchin":8210,"shitei":5490,"jiyu":4960},"三河安城|新尾道":{"unchin":7560,"shitei":5150,"jiyu":4620},"名古屋|新尾道":{"unchin":7340,"shitei":5150,"jiyu":4620},"岐阜羽島|新尾道":{"unchin":6800,"shitei":5150,"jiyu":4620},"米原|新尾道":{"unchin":6260,"shitei":4700,"jiyu":4170},"京都|新尾道":{"unchin":5080,"shitei":3930,"jiyu":3400},"新大阪|新尾道":{"unchin":4430,"shitei":3930,"jiyu":3400},"新神戸|新尾道":{"unchin":4000,"shitei":3930,"jiyu":3400},"西明石|新尾道":{"unchin":3350,"shitei":3060,"jiyu":2530},"姫路|新尾道":{"unchin":3020,"shitei":3060,"jiyu":2530},"相生|新尾道":{"unchin":2590,"shitei":3060,"jiyu":2530},"岡山|新尾道":{"unchin":1320,"shitei":2290,"jiyu":1760},"新倉敷|新尾道":{"unchin":970,"shitei":2290,"jiyu":1760},"福山|新尾道":{"unchin":410,"shitei":2290,"jiyu":1760},"東京|三原":{"unchin":11120,"shitei":7030,"jiyu":6500},"品川|三原":{"unchin":11120,"shitei":7030,"jiyu":6500},"新横浜|三原":{"unchin":10800,"shitei":6460,"jiyu":5930},"小田原|三原":{"unchin":10480,"shitei":6460,"jiyu":5930},"熱海|三原":{"unchin":10150,"shitei":6460,"jiyu":5930},"三島|三原":{"unchin":10150,"shitei":6460,"jiyu":5930},"新富士|三原":{"unchin":9830,"shitei":5920,"jiyu":5390},"静岡|三原":{"unchin":9830,"shitei":5920,"jiyu":5390},"掛川|三原":{"unchin":9290,"shitei":5490,"jiyu":4960},"浜松|三原":{"unchin":8860,"shitei":5490,"jiyu":4960},"豊橋|三原":{"unchin":8420,"shitei":5490,"jiyu":4960},"三河安城|三原":{"unchin":7880,"shitei":5150,"jiyu":4620},"名古屋|三原":{"unchin":7340,"shitei":5150,"jiyu":4620},"岐阜羽島|三原":{"unchin":7020,"shitei":5150,"jiyu":4620},"米原|三原":{"unchin":6260,"shitei":4700,"jiyu":4170},"京都|三原":{"unchin":5400,"shitei":4700,"jiyu":4170},"新大阪|三原":{"unchin":4750,"shitei":3930,"jiyu":3400},"新神戸|三原":{"unchin":4000,"shitei":3930,"jiyu":3400},"西明石|三原":{"unchin":3670,"shitei":3930,"jiyu":3400},"姫路|三原":{"unchin":3020,"shitei":3060,"jiyu":2530},"相生|三原":{"unchin":2590,"shitei":3060,"jiyu":2530},"岡山|三原":{"unchin":1490,"shitei":2290,"jiyu":1760},"新倉敷|三原":{"unchin":1140,"shitei":2290,"jiyu":1760},"福山|三原":{"unchin":580,"shitei":2290,"jiyu":1760},"新尾道|三原":{"unchin":240,"shitei":2290,"jiyu":1760},"東京|東広島":{"unchin":11340,"shitei":7030,"jiyu":6500},"品川|東広島":{"unchin":11340,"shitei":7030,"jiyu":6500},"新横浜|東広島":{"unchin":11120,"shitei":7030,"jiyu":6500},"小田原|東広島":{"unchin":10800,"shitei":6460,"jiyu":5930},"熱海|東広島":{"unchin":10480,"shitei":6460,"jiyu":5930},"三島|東広島":{"unchin":10480,"shitei":6460,"jiyu":5930},"新富士|東広島":{"unchin":10150,"shitei":6460,"jiyu":5930},"静岡|東広島":{"unchin":10150,"shitei":5920,"jiyu":5390},"掛川|東広島":{"unchin":9610,"shitei":5920,"jiyu":5390},"浜松|東広島":{"unchin":9610,"shitei":5920,"jiyu":5390},"豊橋|東広島":{"unchin":8860,"shitei":5490,"jiyu":4960},"三河安城|東広島":{"unchin":8420,"shitei":5490,"jiyu":4960},"名古屋|東広島":{"unchin":7880,"shitei":5150,"jiyu":4620},"岐阜羽島|東広島":{"unchin":7560,"shitei":5150,"jiyu":4620},"米原|東広島":{"unchin":6800,"shitei":5150,"jiyu":4620},"京都|東広島":{"unchin":5940,"shitei":4700,"jiyu":4170},"新大阪|東広島":{"unchin":5400,"shitei":4700,"jiyu":4170},"新神戸|東広島":{"unchin":4750,"shitei":3930,"jiyu":3400},"西明石|東広島":{"unchin":4430,"shitei":3930,"jiyu":3400},"姫路|東広島":{"unchin":3670,"shitei":3930,"jiyu":3400},"相生|東広島":{"unchin":3350,"shitei":3060,"jiyu":2530},"岡山|東広島":{"unchin":2270,"shitei":3060,"jiyu":2530},"新倉敷|東広島":{"unchin":1940,"shitei":3060,"jiyu":2530},"福山|東広島":{"unchin":1320,"shitei":2290,"jiyu":1760},"新尾道|東広島":{"unchin":970,"shitei":2290,"jiyu":1760},"三原|東広島":{"unchin":670,"shitei":2290,"jiyu":1760},"東京|広島":{"unchin":11660,"shitei":7030,"jiyu":6500},"品川|広島":{"unchin":11660,"shitei":7030,"jiyu":6500},"新横浜|広島":{"unchin":11340,"shitei":7030,"jiyu":6500},"小田原|広島":{"unchin":11120,"shitei":7030,"jiyu":6500},"熱海|広島":{"unchin":10800,"shitei":6460,"jiyu":5930},"三島|広島":{"unchin":10800,"shitei":6460,"jiyu":5930},"新富士|広島":{"unchin":10480,"shitei":6460,"jiyu":5930},"静岡|広島":{"unchin":10150,"shitei":6460,"jiyu":5930},"掛川|広島":{"unchin":9830,"shitei":5920,"jiyu":5390},"浜松|広島":{"unchin":9610,"shitei":5920,"jiyu":5390},"豊橋|広島":{"unchin":9610,"shitei":5920,"jiyu":5390},"三河安城|広島":{"unchin":8750,"shitei":5490,"jiyu":4960},"名古屋|広島":{"unchin":8420,"shitei":5490,"jiyu":4960},"岐阜羽島|広島":{"unchin":7880,"shitei":5150,"jiyu":4620},"米原|広島":{"unchin":7340,"shitei":5150,"jiyu":4620},"京都|広島":{"unchin":6480,"shitei":4700,"jiyu":4170},"新大阪|広島":{"unchin":5620,"shitei":4700,"jiyu":4170},"新神戸|広島":{"unchin":5400,"shitei":4700,"jiyu":4170},"西明石|広島":{"unchin":5080,"shitei":3930,"jiyu":3400},"姫路|広島":{"unchin":4430,"shitei":3930,"jiyu":3400},"相生|広島":{"unchin":4000,"shitei":3930,"jiyu":3400},"岡山|広島":{"unchin":3020,"shitei":3060,"jiyu":2530},"新倉敷|広島":{"unchin":2270,"shitei":3060,"jiyu":2530},"福山|広島":{"unchin":1940,"shitei":3060,"jiyu":2530},"新尾道|広島":{"unchin":1490,"shitei":2290,"jiyu":1760},"三原|広島":{"unchin":1320,"shitei":2290,"jiyu":1760},"東広島|広島":{"unchin":580,"shitei":2290,"jiyu":1760},"東京|新岩国":{"unchin":11990,"shitei":7570,"jiyu":7040},"品川|新岩国":{"unchin":11990,"shitei":7570,"jiyu":7040},"新横浜|新岩国":{"unchin":11990,"shitei":7570,"jiyu":7040},"小田原|新岩国":{"unchin":11340,"shitei":7030,"jiyu":6500},"熱海|新岩国":{"unchin":11120,"shitei":7030,"jiyu":6500},"三島|新岩国":{"unchin":11120,"shitei":7030,"jiyu":6500},"新富士|新岩国":{"unchin":10800,"shitei":6460,"jiyu":5930},"静岡|新岩国":{"unchin":10480,"shitei":6460,"jiyu":5930},"掛川|新岩国":{"unchin":10150,"shitei":6460,"jiyu":5930},"浜松|新岩国":{"unchin":9830,"shitei":5920,"jiyu":5390},"豊橋|新岩国":{"unchin":9830,"shitei":5920,"jiyu":5390},"三河安城|新岩国":{"unchin":9290,"shitei":5490,"jiyu":4960},"名古屋|新岩国":{"unchin":8960,"shitei":5490,"jiyu":4960},"岐阜羽島|新岩国":{"unchin":8420,"shitei":5490,"jiyu":4960},"米原|新岩国":{"unchin":7880,"shitei":5150,"jiyu":4620},"京都|新岩国":{"unchin":7020,"shitei":5150,"jiyu":4620},"新大阪|新岩国":{"unchin":6260,"shitei":4700,"jiyu":4170},"新神戸|新岩国":{"unchin":5940,"shitei":4700,"jiyu":4170},"西明石|新岩国":{"unchin":5620,"shitei":4700,"jiyu":4170},"姫路|新岩国":{"unchin":5080,"shitei":3930,"jiyu":3400},"相生|新岩国":{"unchin":4750,"shitei":3930,"jiyu":3400},"岡山|新岩国":{"unchin":3670,"shitei":3930,"jiyu":3400},"新倉敷|新岩国":{"unchin":3020,"shitei":3060,"jiyu":2530},"福山|新岩国":{"unchin":2590,"shitei":3060,"jiyu":2530},"新尾道|新岩国":{"unchin":2270,"shitei":3060,"jiyu":2530},"三原|新岩国":{"unchin":1940,"shitei":3060,"jiyu":2530},"東広島|新岩国":{"unchin":1320,"shitei":2290,"jiyu":1760},"広島|新岩国":{"unchin":760,"shitei":2290,"jiyu":1760},"東京|徳山":{"unchin":12310,"shitei":7570,"jiyu":7040},"品川|徳山":{"unchin":12310,"shitei":7570,"jiyu":7040},"新横浜|徳山":{"unchin":11990,"shitei":7570,"jiyu":7040},"小田原|徳山":{"unchin":11660,"shitei":7030,"jiyu":6500},"熱海|徳山":{"unchin":11660,"shitei":7030,"jiyu":6500},"三島|徳山":{"unchin":11340,"shitei":7030,"jiyu":6500},"新富士|徳山":{"unchin":11340,"shitei":7030,"jiyu":6500},"静岡|徳山":{"unchin":11120,"shitei":7030,"jiyu":6500},"掛川|徳山":{"unchin":10480,"shitei":6460,"jiyu":5930},"浜松|徳山":{"unchin":10480,"shitei":6460,"jiyu":5930},"豊橋|徳山":{"unchin":10150,"shitei":5920,"jiyu":5390},"三河安城|徳山":{"unchin":9830,"shitei":5920,"jiyu":5390},"名古屋|徳山":{"unchin":9610,"shitei":5920,"jiyu":5390},"岐阜羽島|徳山":{"unchin":9290,"shitei":5490,"jiyu":4960},"米原|徳山":{"unchin":8750,"shitei":5490,"jiyu":4960},"京都|徳山":{"unchin":7560,"shitei":5150,"jiyu":4620},"新大阪|徳山":{"unchin":7020,"shitei":5150,"jiyu":4620},"新神戸|徳山":{"unchin":6480,"shitei":4700,"jiyu":4170},"西明石|徳山":{"unchin":6260,"shitei":4700,"jiyu":4170},"姫路|徳山":{"unchin":5940,"shitei":4700,"jiyu":4170},"相生|徳山":{"unchin":5620,"shitei":4700,"jiyu":4170},"岡山|徳山":{"unchin":4430,"shitei":3930,"jiyu":3400},"新倉敷|徳山":{"unchin":4000,"shitei":3930,"jiyu":3400},"福山|徳山":{"unchin":3350,"shitei":3060,"jiyu":2530},"新尾道|徳山":{"unchin":3020,"shitei":3060,"jiyu":2530},"三原|徳山":{"unchin":3020,"shitei":3060,"jiyu":2530},"東広島|徳山":{"unchin":2270,"shitei":3060,"jiyu":2530},"広島|徳山":{"unchin":1620,"shitei":2290,"jiyu":1760},"新岩国|徳山":{"unchin":970,"shitei":2290,"jiyu":1760},"東京|新山口":{"unchin":12640,"shitei":8130,"jiyu":7600},"品川|新山口":{"unchin":12640,"shitei":8130,"jiyu":7600},"新横浜|新山口":{"unchin":12640,"shitei":7570,"jiyu":7040},"小田原|新山口":{"unchin":11990,"shitei":7570,"jiyu":7040},"熱海|新山口":{"unchin":11990,"shitei":7570,"jiyu":7040},"三島|新山口":{"unchin":11660,"shitei":7570,"jiyu":7040},"新富士|新山口":{"unchin":11660,"shitei":7030,"jiyu":6500},"静岡|新山口":{"unchin":11340,"shitei":7030,"jiyu":6500},"掛川|新山口":{"unchin":11120,"shitei":6460,"jiyu":5930},"浜松|新山口":{"unchin":10800,"shitei":6460,"jiyu":5930},"豊橋|新山口":{"unchin":10480,"shitei":6460,"jiyu":5930},"三河安城|新山口":{"unchin":10150,"shitei":5920,"jiyu":5390},"名古屋|新山口":{"unchin":9830,"shitei":5920,"jiyu":5390},"岐阜羽島|新山口":{"unchin":9610,"shitei":5920,"jiyu":5390},"米原|新山口":{"unchin":9290,"shitei":5490,"jiyu":4960},"京都|新山口":{"unchin":8210,"shitei":5490,"jiyu":4960},"新大阪|新山口":{"unchin":7560,"shitei":5150,"jiyu":4620},"新神戸|新山口":{"unchin":7340,"shitei":5150,"jiyu":4620},"西明石|新山口":{"unchin":6800,"shitei":5150,"jiyu":4620},"姫路|新山口":{"unchin":6480,"shitei":4700,"jiyu":4170},"相生|新山口":{"unchin":6260,"shitei":4700,"jiyu":4170},"岡山|新山口":{"unchin":5080,"shitei":3930,"jiyu":3400},"新倉敷|新山口":{"unchin":4750,"shitei":3930,"jiyu":3400},"福山|新山口":{"unchin":4430,"shitei":3930,"jiyu":3400},"新尾道|新山口":{"unchin":4000,"shitei":3930,"jiyu":3400},"三原|新山口":{"unchin":3670,"shitei":3930,"jiyu":3400},"東広島|新山口":{"unchin":3020,"shitei":3060,"jiyu":2530},"広島|新山口":{"unchin":2270,"shitei":3060,"jiyu":2530},"新岩国|新山口":{"unchin":1660,"shitei":2290,"jiyu":1760},"徳山|新山口":{"unchin":760,"shitei":2290,"jiyu":1760},"東京|厚狭":{"unchin":12960,"shitei":8130,"jiyu":7600},"品川|厚狭":{"unchin":12960,"shitei":8130,"jiyu":7600},"新横浜|厚狭":{"unchin":12640,"shitei":8130,"jiyu":7600},"小田原|厚狭":{"unchin":12310,"shitei":7570,"jiyu":7040},"熱海|厚狭":{"unchin":12310,"shitei":7570,"jiyu":7040},"三島|厚狭":{"unchin":11990,"shitei":7570,"jiyu":7040},"新富士|厚狭":{"unchin":11990,"shitei":7570,"jiyu":7040},"静岡|厚狭":{"unchin":11660,"shitei":7030,"jiyu":6500},"掛川|厚狭":{"unchin":11120,"shitei":7030,"jiyu":6500},"浜松|厚狭":{"unchin":11120,"shitei":7030,"jiyu":6500},"豊橋|厚狭":{"unchin":10800,"shitei":6460,"jiyu":5930},"三河安城|厚狭":{"unchin":10480,"shitei":6460,"jiyu":5930},"名古屋|厚狭":{"unchin":10150,"shitei":5920,"jiyu":5390},"岐阜羽島|厚狭":{"unchin":9830,"shitei":5920,"jiyu":5390},"米原|厚狭":{"unchin":9610,"shitei":5920,"jiyu":5390},"京都|厚狭":{"unchin":8750,"shitei":5490,"jiyu":4960},"新大阪|厚狭":{"unchin":8210,"shitei":5490,"jiyu":4960},"新神戸|厚狭":{"unchin":7560,"shitei":5150,"jiyu":4620},"西明石|厚狭":{"unchin":7340,"shitei":5150,"jiyu":4620},"姫路|厚狭":{"unchin":7020,"shitei":5150,"jiyu":4620},"相生|厚狭":{"unchin":6800,"shitei":4700,"jiyu":4170},"岡山|厚狭":{"unchin":5620,"shitei":4700,"jiyu":4170},"新倉敷|厚狭":{"unchin":5400,"shitei":4700,"jiyu":4170},"福山|厚狭":{"unchin":4750,"shitei":3930,"jiyu":3400},"新尾道|厚狭":{"unchin":4430,"shitei":3930,"jiyu":3400},"三原|厚狭":{"unchin":4430,"shitei":3930,"jiyu":3400},"東広島|厚狭":{"unchin":3670,"shitei":3060,"jiyu":2530},"広島|厚狭":{"unchin":3020,"shitei":3060,"jiyu":2530},"新岩国|厚狭":{"unchin":2270,"shitei":3060,"jiyu":2530},"徳山|厚狭":{"unchin":1320,"shitei":2290,"jiyu":1760},"新山口|厚狭":{"unchin":670,"shitei":2290,"jiyu":1760},"東京|新下関":{"unchin":13180,"shitei":8130,"jiyu":7600},"品川|新下関":{"unchin":13180,"shitei":8130,"jiyu":7600},"新横浜|新下関":{"unchin":12960,"shitei":8130,"jiyu":7600},"小田原|新下関":{"unchin":12640,"shitei":8130,"jiyu":7600},"熱海|新下関":{"unchin":12310,"shitei":7570,"jiyu":7040},"三島|新下関":{"unchin":12310,"shitei":7570,"jiyu":7040},"新富士|新下関":{"unchin":11990,"shitei":7570,"jiyu":7040},"静岡|新下関":{"unchin":11660,"shitei":7570,"jiyu":7040},"掛川|新下関":{"unchin":11340,"shitei":7030,"jiyu":6500},"浜松|新下関":{"unchin":11120,"shitei":7030,"jiyu":6500},"豊橋|新下関":{"unchin":10800,"shitei":6460,"jiyu":5930},"三河安城|新下関":{"unchin":10480,"shitei":6460,"jiyu":5930},"名古屋|新下関":{"unchin":10480,"shitei":6460,"jiyu":5930},"岐阜羽島|新下関":{"unchin":10150,"shitei":5920,"jiyu":5390},"米原|新下関":{"unchin":9830,"shitei":5920,"jiyu":5390},"京都|新下関":{"unchin":8960,"shitei":5490,"jiyu":4960},"新大阪|新下関":{"unchin":8420,"shitei":5490,"jiyu":4960},"新神戸|新下関":{"unchin":8210,"shitei":5150,"jiyu":4620},"西明石|新下関":{"unchin":7880,"shitei":5150,"jiyu":4620},"姫路|新下関":{"unchin":7340,"shitei":5150,"jiyu":4620},"相生|新下関":{"unchin":7020,"shitei":5150,"jiyu":4620},"岡山|新下関":{"unchin":6260,"shitei":4700,"jiyu":4170},"新倉敷|新下関":{"unchin":5620,"shitei":4700,"jiyu":4170},"福山|新下関":{"unchin":5400,"shitei":3930,"jiyu":3400},"新尾道|新下関":{"unchin":5080,"shitei":3930,"jiyu":3400},"三原|新下関":{"unchin":4750,"shitei":3930,"jiyu":3400},"東広島|新下関":{"unchin":4000,"shitei":3930,"jiyu":3400},"広島|新下関":{"unchin":3350,"shitei":3060,"jiyu":2530},"新岩国|新下関":{"unchin":2590,"shitei":3060,"jiyu":2530},"徳山|新下関":{"unchin":1940,"shitei":3060,"jiyu":2530},"新山口|新下関":{"unchin":1140,"shitei":2290,"jiyu":1760},"厚狭|新下関":{"unchin":500,"shitei":2290,"jiyu":1760},"東京|小倉":{"unchin":13180,"shitei":8670,"jiyu":8140},"品川|小倉":{"unchin":13180,"shitei":8670,"jiyu":8140},"新横浜|小倉":{"unchin":13180,"shitei":8130,"jiyu":7600},"小田原|小倉":{"unchin":12640,"shitei":8130,"jiyu":7600},"熱海|小倉":{"unchin":12640,"shitei":8130,"jiyu":7600},"三島|小倉":{"unchin":12310,"shitei":7570,"jiyu":7040},"新富士|小倉":{"unchin":12310,"shitei":7570,"jiyu":7040},"静岡|小倉":{"unchin":11990,"shitei":7570,"jiyu":7040},"掛川|小倉":{"unchin":11660,"shitei":7030,"jiyu":6500},"浜松|小倉":{"unchin":11340,"shitei":7030,"jiyu":6500},"豊橋|小倉":{"unchin":11120,"shitei":7030,"jiyu":6500},"三河安城|小倉":{"unchin":10800,"shitei":6460,"jiyu":5930},"名古屋|小倉":{"unchin":10480,"shitei":6460,"jiyu":5930},"岐阜羽島|小倉":{"unchin":10150,"shitei":6460,"jiyu":5930},"米原|小倉":{"unchin":9830,"shitei":5920,"jiyu":5390},"京都|小倉":{"unchin":9290,"shitei":5490,"jiyu":4960},"新大阪|小倉":{"unchin":8750,"shitei":5490,"jiyu":4960},"新神戸|小倉":{"unchin":8420,"shitei":5490,"jiyu":4960},"西明石|小倉":{"unchin":7880,"shitei":5150,"jiyu":4620},"姫路|小倉":{"unchin":7560,"shitei":5150,"jiyu":4620},"相生|小倉":{"unchin":7340,"shitei":5150,"jiyu":4620},"岡山|小倉":{"unchin":6260,"shitei":4700,"jiyu":4170},"新倉敷|小倉":{"unchin":5940,"shitei":4700,"jiyu":4170},"福山|小倉":{"unchin":5620,"shitei":4700,"jiyu":4170},"新尾道|小倉":{"unchin":5400,"shitei":3930,"jiyu":3400},"三原|小倉":{"unchin":5080,"shitei":3930,"jiyu":3400},"東広島|小倉":{"unchin":4430,"shitei":3930,"jiyu":3400},"広島|小倉":{"unchin":3670,"shitei":3930,"jiyu":3400},"新岩国|小倉":{"unchin":3020,"shitei":3060,"jiyu":2530},"徳山|小倉":{"unchin":2270,"shitei":3060,"jiyu":2530},"新山口|小倉":{"unchin":1490,"shitei":2290,"jiyu":1760},"厚狭|小倉":{"unchin":840,"shitei":2290,"jiyu":1760},"新下関|小倉":{"unchin":320,"shitei":2290,"jiyu":1760},"東京|博多":{"unchin":13820,"shitei":8670,"jiyu":8140},"品川|博多":{"unchin":13820,"shitei":8670,"jiyu":8140},"新横浜|博多":{"unchin":13500,"shitei":8670,"jiyu":8140},"小田原|博多":{"unchin":13180,"shitei":8130,"jiyu":7600},"熱海|博多":{"unchin":12960,"shitei":8130,"jiyu":7600},"三島|博多":{"unchin":12960,"shitei":8130,"jiyu":7600},"新富士|博多":{"unchin":12640,"shitei":8130,"jiyu":7600},"静岡|博多":{"unchin":12310,"shitei":7570,"jiyu":7040},"掛川|博多":{"unchin":11990,"shitei":7570,"jiyu":7040},"浜松|博多":{"unchin":11990,"shitei":7570,"jiyu":7040},"豊橋|博多":{"unchin":11660,"shitei":7030,"jiyu":6500},"三河安城|博多":{"unchin":11340,"shitei":7030,"jiyu":6500},"名古屋|博多":{"unchin":11120,"shitei":7030,"jiyu":6500},"岐阜羽島|博多":{"unchin":10800,"shitei":6460,"jiyu":5930},"米原|博多":{"unchin":10480,"shitei":6460,"jiyu":5930},"京都|博多":{"unchin":9830,"shitei":5920,"jiyu":5390},"新大阪|博多":{"unchin":9610,"shitei":5490,"jiyu":4960},"新神戸|博多":{"unchin":9260,"shitei":5490,"jiyu":4960},"西明石|博多":{"unchin":8960,"shitei":5490,"jiyu":4960},"姫路|博多":{"unchin":8420,"shitei":5490,"jiyu":4960},"相生|博多":{"unchin":8210,"shitei":5490,"jiyu":4960},"岡山|博多":{"unchin":7340,"shitei":5150,"jiyu":4620},"新倉敷|博多":{"unchin":7020,"shitei":5150,"jiyu":4620},"福山|博多":{"unchin":6480,"shitei":4700,"jiyu":4170},"新尾道|博多":{"unchin":6280,"shitei":4700,"jiyu":4170},"三原|博多":{"unchin":5940,"shitei":4700,"jiyu":4170},"東広島|博多":{"unchin":5400,"shitei":4700,"jiyu":4170},"広島|博多":{"unchin":5080,"shitei":3930,"jiyu":3400},"新岩国|博多":{"unchin":4430,"shitei":3930,"jiyu":3400},"徳山|博多":{"unchin":3350,"shitei":3060,"jiyu":2530},"新山口|博多":{"unchin":2590,"shitei":3060,"jiyu":2530},"厚狭|博多":{"unchin":1940,"shitei":3060,"jiyu":2530},"新下関|博多":{"unchin":1490,"shitei":2290,"jiyu":1760},"小倉|博多":{"unchin":1140,"shitei":2290,"jiyu":1760}},"tokutei":["三原|博多","三原|広島","三河安城|名古屋","三河安城|姫路","三河安城|岡山","三河安城|相生","京都|三原","京都|広島","京都|新大阪","京都|東広島","名古屋|岐阜羽島","名古屋|岡山","名古屋|新倉敷","品川|三島","品川|新横浜","姫路|徳山","姫路|新山口","小倉|博多","岐阜羽島|岡山","岐阜羽島|新倉敷","岐阜羽島|福山","岡山|厚狭","岡山|小倉","岡山|新下関","岡山|新倉敷","広島|新岩国","掛川|新大阪","掛川|新神戸","掛川|西明石","新下関|小倉","新倉敷|厚狭","新倉敷|小倉","新倉敷|新下関","新大阪|博多","新大阪|広島","新大阪|新岩国","新大阪|新神戸","新大阪|東広島","新尾道|博多","新横浜|小田原","新神戸|広島","新神戸|徳山","新神戸|新岩国","新神戸|西明石","東京|三島","東京|品川","東京|新横浜","東京|熱海","東広島|博多","東広島|広島","浜松|姫路","浜松|新神戸","浜松|西明石","相生|厚狭","相生|岡山","相生|徳山","相生|新山口","福山|博多","福山|小倉","米原|三原","米原|京都","米原|新倉敷","米原|新尾道","米原|福山","西明石|徳山","西明石|新岩国","豊橋|名古屋","豊橋|姫路","豊橋|相生","豊橋|西明石"],"tokutei_jiyu":["三原|広島","三河安城|名古屋","京都|新大阪","名古屋|岐阜羽島","品川|新横浜","小倉|博多","岡山|新倉敷","広島|新岩国","新下関|小倉","新大阪|新神戸","新横浜|小田原","新神戸|西明石","東京|品川","東京|新横浜","東広島|広島","相生|岡山","米原|京都","豊橋|名古屋"]};
+const KM = DATA.km, EIGYO = DATA.eigyo, STATIONS = DATA.stations, PAIRS = DATA.pairs;
+const TOKUTEI = new Set(DATA.tokutei);
+const TOKUTEI_JIYU = new Set(DATA.tokutei_jiyu);
+const TOKUTEI_JIYU_YEN = 990;  // 自由席特定特急料金とみなす額
+
+function pair(a,b){ return PAIRS[a+"|"+b] || PAIRS[b+"|"+a] || null; }
+function isTokutei(a,b){ return TOKUTEI.has(a+"|"+b) || TOKUTEI.has(b+"|"+a); }
+function isTokuteiJiyu(a,b){ return TOKUTEI_JIYU.has(a+"|"+b) || TOKUTEI_JIYU.has(b+"|"+a); }
+function yen(n){ return n==null ? null : n.toLocaleString("ja-JP"); }
+
+const selFrom = document.getElementById("from");
+const selTo   = document.getElementById("to");
+
+STATIONS.forEach((s,i)=>{
+  selFrom.add(new Option(s,s));
+  selTo.add(new Option(s,s));
+});
+selFrom.selectedIndex = 0;
+selTo.selectedIndex = STATIONS.indexOf("新大阪")>=0 ? STATIONS.indexOf("新大阪") : STATIONS.length-1;
+
+function rowHTML(name, sub, val, hi, eigyo){
+  const cls = hi ? "row hi" : "row";
+  let v, per="";
+  if(val==null){
+    v = '<span class="yen muted">—</span>';
+  }else{
+    v = '<span class="yen">'+yen(val)+'<span>円</span></span>';
+    const p = Math.round(val/eigyo*100);
+    per = '<div class="per100">'+yen(p)+'円/100km</div>';
+  }
+  return '<div class="'+cls+'"><div class="name">'+name+
+    (sub?'<small>'+sub+'</small>':'')+'</div><div class="amt">'+v+per+'</div></div>';
+}
+
+function calc(){
+  const a = selFrom.value, b = selTo.value;
+  document.getElementById("rfrom").textContent = a;
+  document.getElementById("rto").textContent = b;
+
+  document.getElementById("splitresult").innerHTML = "";
+  if(a===b){
+    document.getElementById("kmval").textContent = "0.0";
+    document.getElementById("eigyoval").textContent = "";
+    document.getElementById("rows").innerHTML =
+      '<div class="row"><div class="name">同じ駅が選択されています</div></div>';
+    document.getElementById("total").textContent = "—";
+    return;
+  }
+
+  const dist  = Math.abs(KM[a]-KM[b]);            // 実キロ（表示用）
+  const eigyo = Math.abs(EIGYO[a]-EIGYO[b]);      // 営業キロ（料金計算用）
+  document.getElementById("kmval").textContent = dist.toFixed(1);
+  document.getElementById("eigyoval").innerHTML =
+    '　／　営業キロ <b>'+eigyo.toFixed(1)+'</b> km';
+
+  const d = pair(a,b);
+  let html = "";
+  if(!d){
+    html = '<div class="row"><div class="name">この区間のデータがありません</div></div>';
+    document.getElementById("rows").innerHTML = html;
+    document.getElementById("total").textContent = "—";
+    return;
+  }
+
+  if(isTokutei(a,b)){
+    html += '<div class="tokutei">🚩 この区間は<b>特定特急料金</b>が設定されています'+
+            '（実際の料金は上記の基準額より割安な場合があります）。</div>';
+  }
+  html += rowHTML("運賃", "乗車券", d.unchin, false, eigyo);
+  html += rowHTML("自由席特急料金", "指定席特急料金 − 530円", d.jiyu, true, eigyo);
+  html += rowHTML("指定席特急料金", "通常期", d.shitei, false, eigyo);
+  document.getElementById("rows").innerHTML = html;
+
+  const total = (d.unchin||0) + (d.jiyu||0);
+  document.getElementById("total").innerHTML = yen(total)+'<span style="font-size:.9rem">円</span>';
+}
+
+// 特急料金。自由席は特定区間を990円とみなす（分割判定用）。
+function fareShitei(a,b){ const p = pair(a,b); return p ? p.shitei : null; }
+function fareJiyu(a,b){
+  const p = pair(a,b); if(!p) return null;
+  return isTokuteiJiyu(a,b) ? TOKUTEI_JIYU_YEN : p.jiyu;
+}
+// 区間内のすべての分割の組合せから、特急料金が最安になる買い方を探索（動的計画法）
+function bestSplit(a, b, fareFn){
+  const i = STATIONS.indexOf(a), j = STATIONS.indexOf(b);
+  const lo = Math.min(i,j), hi = Math.max(i,j), N = hi - lo;
+  const cost = Array(N+1).fill(Infinity), prev = Array(N+1).fill(-1);
+  cost[0] = 0;
+  for(let k=1;k<=N;k++) for(let m=0;m<k;m++){
+    const f = fareFn(STATIONS[lo+m], STATIONS[lo+k]);
+    if(f==null) continue;
+    if(cost[m] + f < cost[k]){ cost[k] = cost[m] + f; prev[k] = m; }
+  }
+  const pts = []; let k = N;
+  while(k>0){ pts.unshift(STATIONS[lo+k]); k = prev[k]; }
+  pts.unshift(STATIONS[lo]);
+  return { total: cost[N], stations: pts };
+}
+function splitLine(fareFn, label){
+  const a = selFrom.value, b = selTo.value;
+  const th = fareFn(a,b);
+  const bs = bestSplit(a, b, fareFn);
+  if(bs.total < th){
+    return '<div class="sp-win"><b>'+label+'</b>：通し '+yen(th)+'円 → <b>'+yen(bs.total)+
+      '円</b><br>　'+bs.stations.join("→")+' で分割すると <b>'+yen(th-bs.total)+'円 おトク</b></div>';
+  }
+  return '<div class="sp-none"><b>'+label+'</b>：通し <b>'+yen(th)+'円</b> が最安（分割しても安くなりません）</div>';
+}
+function checkSplit(){
+  const a = selFrom.value, b = selTo.value;
+  const box = document.getElementById("splitresult");
+  if(a===b){ box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="sp-card">' +
+    splitLine(fareJiyu,"自由席特急料金") +
+    splitLine(fareShitei,"指定席特急料金") +
+    '<div class="sp-note">※ 自由席は特定特急料金区間を990円とみなして計算しています' +
+    '（それ以外は指定席−530円）。指定席は公式の指定席特急料金で計算。' +
+    '乗車券（運賃）の分割は対象外です。</div></div>';
+}
+
+function updateNav(){
+  document.querySelectorAll(".nav").forEach(btn=>{
+    const sel = btn.dataset.sel==="from" ? selFrom : selTo;
+    const next = sel.selectedIndex + parseInt(btn.dataset.dir,10);
+    btn.disabled = next < 0 || next >= STATIONS.length;
+  });
+}
+function run(){ calc(); updateNav(); }
+
+selFrom.addEventListener("change", run);
+selTo.addEventListener("change", run);
+document.getElementById("swap").addEventListener("click", ()=>{
+  const t = selFrom.value; selFrom.value = selTo.value; selTo.value = t; run();
+});
+document.querySelectorAll(".nav").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const sel = btn.dataset.sel==="from" ? selFrom : selTo;
+    const next = sel.selectedIndex + parseInt(btn.dataset.dir,10);
+    if(next>=0 && next<STATIONS.length){ sel.selectedIndex = next; run(); }
+  });
+});
+document.getElementById("splitbtn").addEventListener("click", checkSplit);
+run();
+</script>
+</body>
+</html>
