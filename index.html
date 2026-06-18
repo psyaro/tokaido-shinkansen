@@ -62,6 +62,15 @@
   .sp-card .sp-win b{color:#0b7a2e}
   .sp-card .sp-none{color:var(--ink)}
   .sp-card .sp-note{color:var(--sub);font-size:.74rem;margin-top:8px;line-height:1.5}
+  .giribtn{background:var(--accent)}
+  .giribtn:hover{background:#cf6a2a}
+  .gr-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fafbfe;font-size:.86rem}
+  .gr-title{font-weight:700;color:var(--jr);margin-bottom:8px}
+  .gr-list{margin:0;padding-left:1.5em}
+  .gr-list li{margin-bottom:7px;line-height:1.5}
+  .gr-list .gr-rem{color:var(--accent);font-weight:700}
+  .gr-list .gr-fare{color:var(--sub);font-size:.78rem}
+  .gr-note{color:var(--sub);font-size:.74rem;margin-top:8px;line-height:1.5}
   .row.hi{background:#fff7f0;border-color:#f3d2bb}
   .row.hi .yen{color:var(--accent)}
   .total{display:flex;justify-content:space-between;align-items:baseline;
@@ -115,6 +124,8 @@
     </div>
     <button type="button" id="splitbtn" class="splitbtn">🎫 特急券を分割すると安くなるか調べる</button>
     <div id="splitresult" class="splitresult"></div>
+    <button type="button" id="giribtn" class="splitbtn giribtn">🏆 この区間内のギリギリ王ランキング</button>
+    <div id="giriresult" class="splitresult"></div>
   </div>
 
   <div class="card notes">
@@ -176,6 +187,7 @@ function calc(){
   document.getElementById("rto").textContent = b;
 
   document.getElementById("splitresult").innerHTML = "";
+  document.getElementById("giriresult").innerHTML = "";
   if(a===b){
     document.getElementById("kmval").textContent = "0.0";
     document.getElementById("eigyoval").textContent = "";
@@ -257,6 +269,37 @@ function checkSplit(){
     '乗車券（運賃）の分割は対象外です。</div></div>';
 }
 
+// 検索区間内の全サブ区間を、料金帯境界（100km刻み）への近さでランキング
+function girigiriRanking(){
+  const a = selFrom.value, b = selTo.value;
+  const box = document.getElementById("giriresult");
+  const i = STATIONS.indexOf(a), j = STATIONS.indexOf(b);
+  const lo = Math.min(i,j), hi = Math.max(i,j);
+  if(hi - lo < 1){
+    box.innerHTML = '<div class="gr-card">区間が短すぎます。2駅以上離れた区間を選んでください。</div>';
+    return;
+  }
+  const rows = [];
+  for(let x=lo;x<hi;x++) for(let y=x+1;y<=hi;y++){
+    const sa = STATIONS[x], sb = STATIONS[y], p = pair(sa,sb);
+    if(!p || p.jiyu==null) continue;
+    const ek = Math.abs(EIGYO[sa]-EIGYO[sb]);
+    const upper = Math.ceil(ek/100 - 1e-9) * 100;  // 直近上の100km境界
+    rows.push({sa, sb, ek, upper, rem: upper-ek, jiyu: p.jiyu, per: p.jiyu/ek*100});
+  }
+  rows.sort((p,q)=> p.rem - q.rem || q.ek - p.ek);
+  let h = '<div class="gr-card"><div class="gr-title">'+a+'→'+b+
+    ' 内のギリギリ王（料金帯の境界に近い順）</div><ol class="gr-list">';
+  rows.slice(0,10).forEach(r=>{
+    h += '<li><b>'+r.sa+'→'+r.sb+'</b> '+r.ek.toFixed(1)+'km　'+
+      '<span class="gr-rem">あと'+r.rem.toFixed(1)+'km（〜'+r.upper+'帯）</span>　'+
+      '<span class="gr-fare">自由'+yen(r.jiyu)+'円／'+Math.round(r.per)+'円/100km</span></li>';
+  });
+  h += '</ol><div class="gr-note">※ 営業キロが100km刻みの料金帯境界にどれだけ近いか（あと○km）でランキング。' +
+    '境界の直前ほど、同じ料金で長く乗れてコスパが良い区間です。</div></div>';
+  box.innerHTML = h;
+}
+
 function updateNav(){
   document.querySelectorAll(".nav").forEach(btn=>{
     const sel = btn.dataset.sel==="from" ? selFrom : selTo;
@@ -279,6 +322,7 @@ document.querySelectorAll(".nav").forEach(btn=>{
   });
 });
 document.getElementById("splitbtn").addEventListener("click", checkSplit);
+document.getElementById("giribtn").addEventListener("click", girigiriRanking);
 run();
 </script>
 </body>
